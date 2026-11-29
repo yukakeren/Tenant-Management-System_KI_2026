@@ -9,3 +9,4 @@ python-dotenv==1.2.4
 python-multipart==0.0.32
 SQLAlchemy==2.1.6
 uvicorn[standard]==0.54.0
+asn1crypto==1.5.1
