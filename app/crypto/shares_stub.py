@@ -1,14 +1,18 @@
-# Tambahkan import ini
-from app.models import (
-    DeletionRequest, DeletionStatus, ItemKind, Role,
-    SecretItem, User, AccessGrant, GrantStatus, PublicKey  # ← tambahan
-)
-from app.services import audit, grants as grant_service  # ← tambahan
+"""Stub for shares.py — replace with Naura's real implementation at integration.
 
-# Untuk Fase 1, pakai stub. Fase 2, ganti ke modul asli.
-try:
-    from app.crypto import shares
-    from app.crypto import asym
-except ImportError:
-    from app.crypto import shares_stub as shares
-    from app.crypto import asym_stub as asym
+shortcut: no document copies and K is NOT wrapped with MASTER_KEY; delete once shares.py lands.
+"""
+import os
+
+
+def create_share(db, tenant, grant_id: int, kinds: list[str]) -> tuple[bytes, bytes]:
+    key = os.urandom(32)
+    return key, b"STUB_WRAP:" + key
+
+
+def reveal_key(grant_id: int, wrapped_key: bytes) -> bytes:
+    return wrapped_key[len(b"STUB_WRAP:"):]
+
+
+def destroy_share(tenant_id: int, grant_id: int) -> None:
+    pass

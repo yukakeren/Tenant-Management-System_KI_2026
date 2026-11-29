@@ -93,3 +93,10 @@ def world(db_factory):
             admin=admin, owner_a=owner_a, owner_b=owner_b, tenant_a=tenant_a, tenant_b=tenant_b,
             free=free, kos_a=kos_a, kos_b=kos_b, room_a=room_a, room_a_empty=room_a_empty,
             room_b=room_b).items()})
+
+
+@pytest.fixture
+def client_tenant_a(make_client, world):
+    c = make_client()
+    c.login("tenant_a@test.test")
+    return c

@@ -45,8 +45,7 @@ def test_tenant_approve_flow(db_factory, world, client_tenant_a):
         grant = _make_pending_grant(db, world.admin, world.tenant_a)
         grant_id = grant.id
 
-    resp = client_tenant_a.post(f"/tenant/access-requests/{grant_id}/approve",
-                                 data={"csrf": "test"}, follow_redirects=False)
+    resp = client_tenant_a.submit(f"/tenant/access-requests/{grant_id}/approve")
     assert resp.status_code in (303, 302)
 
     with db_factory() as db:
@@ -62,9 +61,7 @@ def test_tenant_reject_flow(db_factory, world, client_tenant_a):
         grant = _make_pending_grant(db, world.admin, world.tenant_a)
         grant_id = grant.id
 
-    resp = client_tenant_a.post(f"/tenant/access-requests/{grant_id}/reject",
-                                 data={"csrf": "test", "reason": "Saya menolak"},
-                                 follow_redirects=False)
+    resp = client_tenant_a.submit(f"/tenant/access-requests/{grant_id}/reject", {"reason": "Saya menolak"})
     assert resp.status_code in (303, 302)
 
     with db_factory() as db:
@@ -84,8 +81,7 @@ def test_tenant_revoke_flow(db_factory, world, client_tenant_a):
         db.commit()
         grant_id = grant.id
 
-    resp = client_tenant_a.post(f"/tenant/access-requests/{grant_id}/revoke",
-                                 data={"csrf": "test"}, follow_redirects=False)
+    resp = client_tenant_a.submit(f"/tenant/access-requests/{grant_id}/revoke")
     assert resp.status_code in (303, 302)
 
     with db_factory() as db:
@@ -105,8 +101,7 @@ def test_cannot_approve_already_decided(db_factory, world, client_tenant_a):
                           actor=db.get(User, world.tenant_a), reason="no")
         grant_id = grant.id
 
-    resp = client_tenant_a.post(f"/tenant/access-requests/{grant_id}/approve",
-                                 data={"csrf": "test"}, follow_redirects=True)
+    resp = client_tenant_a.submit(f"/tenant/access-requests/{grant_id}/approve")
     assert "sudah diproses" in resp.text.lower() or resp.status_code in (303, 302)
 
 
@@ -120,3 +115,16 @@ def test_pending_badge_count(db_factory, world):
 
         grants.create_request(db, admin, tenant, ["ktp"], "First")
         assert grants.count_pending_for_tenant(db, tenant) == 1
+
+
+def test_approve_without_admin_key_changes_nothing(db_factory, world, client_tenant_a):
+    """No admin public key: grant stays pending and no share/wrapped_key is created."""
+    with db_factory() as db:
+        grant_id = _make_pending_grant(db, world.admin, world.tenant_a).id
+
+    client_tenant_a.submit(f"/tenant/access-requests/{grant_id}/approve")
+
+    with db_factory() as db:
+        grant = db.get(AccessGrant, grant_id)
+        assert grant.status == GrantStatus.pending
+        assert grant.wrapped_key is None

@@ -79,14 +79,7 @@ def approve_grant(request: Request, grant_id: int,
         flash(request, "err", "Permintaan ini sudah diproses.")
         return redirect("/tenant/access-requests")
 
-    # Buat share: K (grant key) + wrapped_key
-    kinds_list = grant.kinds.split(",")
-    K, wrapped_key = shares.create_share(db, user, grant.id, kinds_list)
-
-    # Simpan wrapped_key ke grant
-    grant.wrapped_key = wrapped_key
-
-    # Enkripsi K dengan public key admin
+    # Cek public key admin dulu, supaya tidak ada salinan yatim bila gagal
     admin_pk = db.scalar(
         select(PublicKey).where(PublicKey.user_id == grant.requester_id)
     )
@@ -94,7 +87,9 @@ def approve_grant(request: Request, grant_id: int,
         flash(request, "err", "Admin belum membuat key pair. Tidak bisa menyetujui.")
         return redirect("/tenant/access-requests")
 
-    encrypted_key_text = asym.encrypt_key(admin_pk.pem, K)
+    # Buat share: K (grant key) + wrapped_key, simpan wrapped_key ke grant.
+    # K dienkripsi dengan public key admin di halaman /key.
+    _, grant.wrapped_key = shares.create_share(db, user, grant.id, grant.kinds.split(","))
 
     # Transisi status ke approved
     grant_service.transition(db, grant, GrantStatus.approved, actor=user)
