@@ -224,3 +224,6 @@ def shred_user(subject: User, actor: User) -> None:
     folder = settings.storage_dir.resolve() / str(subject.id)
     if folder.exists() and not any(folder.iterdir()):
         folder.rmdir()
+    # Shared copies made for access grants are tenant data too (local import: shares uses the vault).
+    from . import shares
+    shares.destroy_tenant_shares(subject.id)
