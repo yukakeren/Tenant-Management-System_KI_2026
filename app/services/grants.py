@@ -185,9 +185,9 @@ def transition(
 def _try_destroy_shares(tenant_id: int, grant_id: int) -> None:
     try:
         from app.crypto import shares
-        shares.destroy_share(tenant_id, grant_id)
-    except (ImportError, AttributeError):
-        pass
+    except ImportError:
+        from app.crypto import shares_stub as shares
+    shares.destroy_share(tenant_id, grant_id)
 
 
 def purge_for_tenant(db: Session, tenant: User) -> None:

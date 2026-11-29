@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Access requests · KosanKu{% endblock %}
+{% set labels = {'pending':'Pending','approved':'Approved','rejected':'Rejected','revoked':'Revoked','expired':'Expired'} %}
+{% block content %}
+<div class="card">
+  <h1 class="text-xl font-semibold">Request access to tenant documents</h1>
+  {% if not has_key %}
+    <div class="flash-err mt-4">You need a key pair first. <a class="underline" href="/admin/keypair">Create one</a>.</div>
+  {% endif %}
+  <form method="post" action="/admin/access" class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <input type="hidden" name="csrf" value="{{ request.session.csrf }}">
+    <div>
+      <label class="label" for="tenant_id">Tenant</label>
+      <select class="input" id="tenant_id" name="tenant_id" required>
+        <option value=""></option>
+        {% for t in tenants %}<option value="{{ t.id }}">{{ t.email }}</option>{% endfor %}
+      </select>
+    </div>
+    <fieldset>
+      <legend class="label">Documents</legend>
+      {% for k in kinds %}
+        <label class="mr-4 text-sm"><input type="checkbox" name="kinds" value="{{ k }}"> {{ k }}</label>
+      {% endfor %}
+    </fieldset>
+    <div class="sm:col-span-2">
+      <label class="label" for="reason">Reason (the tenant sees this)</label>
+      <textarea class="input" id="reason" name="reason" rows="2" maxlength="1000" required></textarea>
+    </div>
+    <div><button class="btn" {{ 'disabled' if not has_key }}>Send request</button></div>
+  </form>
+  <p class="mt-2 text-xs text-slate-500">A tenant can have one pending request at a time. Approved access lasts until it expires or the tenant revokes it.</p>
+</div>
+
+<div class="card mt-6 overflow-x-auto">
+  <h2 class="text-lg font-semibold">My requests</h2>
+  {% if grants %}
+  <table class="table mt-4">
+    <thead><tr><th>Requested</th><th>Tenant</th><th>Documents</th><th>Status</th><th>Valid until</th><th></th></tr></thead>
+    <tbody>
+    {% for g in grants %}
+      <tr>
+        <td class="text-xs text-slate-500">{{ g.requested_at.strftime('%Y-%m-%d %H:%M') }}</td>
+        <td>{{ g.tenant.email if g.tenant else g.tenant_id }}</td>
+        <td>{{ g.kinds }}</td>
+        <td><span class="badge">{{ labels[g.status.value] }}</span></td>
+        <td class="text-xs text-slate-500">{{ g.expires_at.strftime('%Y-%m-%d %H:%M') if g.expires_at else '–' }}</td>
+        <td class="text-right">{% if g.status.value == 'approved' %}<a class="btn" href="/admin/access/{{ g.id }}">Open</a>{% else %}<a class="btn-light" href="/admin/access/{{ g.id }}">Details</a>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <p class="mt-4 text-sm text-slate-500">No requests yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

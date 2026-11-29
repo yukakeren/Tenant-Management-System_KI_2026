@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Access request · KosanKu{% endblock %}
+{% set labels = {'pending':'Pending','approved':'Approved','rejected':'Rejected','revoked':'Revoked','expired':'Expired'} %}
+{% block content %}
+<div class="card">
+  <a href="/admin/access" class="text-sm text-slate-500">← All requests</a>
+  <h1 class="mt-2 text-xl font-semibold">Request #{{ grant.id }}: {{ grant.tenant.email if grant.tenant else grant.tenant_id }}</h1>
+  <dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
+    <dt class="text-slate-500">Documents</dt><dd>{{ grant.kinds }}</dd>
+    <dt class="text-slate-500">Status</dt><dd><span class="badge">{{ labels[grant.status.value] }}</span></dd>
+    <dt class="text-slate-500">Requested</dt><dd>{{ grant.requested_at.strftime('%Y-%m-%d %H:%M') }}</dd>
+    <dt class="text-slate-500">Valid until</dt><dd>{{ grant.expires_at.strftime('%Y-%m-%d %H:%M') if grant.expires_at else '–' }}</dd>
+    <dt class="text-slate-500">Reason</dt><dd class="col-span-1 sm:col-span-3">{{ grant.reason }}</dd>
+    {% if grant.reject_reason %}<dt class="text-slate-500">Tenant's reason</dt><dd class="sm:col-span-3">{{ grant.reject_reason }}</dd>{% endif %}
+  </dl>
+
+  {% if error %}<div class="flash-err mt-4">{{ error }}</div>{% endif %}
+
+  {% if grant.status.value == 'approved' and not docs %}
+    <form method="post" action="/admin/access/{{ grant.id }}/open" enctype="multipart/form-data" class="mt-6 grid gap-4">
+      <input type="hidden" name="csrf" value="{{ request.session.csrf }}">
+      <div>
+        <label class="label" for="token">Encrypted key from the tenant</label>
+        <textarea class="input font-mono text-xs" id="token" name="token" rows="5" maxlength="4096" required autocomplete="off"></textarea>
+      </div>
+      <div>
+        <label class="label" for="private_key">Your private key file (.pem)</label>
+        <input class="input" id="private_key" name="private_key" type="file" accept=".pem" required>
+      </div>
+      <div><button class="btn">Open documents</button></div>
+      <p class="text-xs text-slate-500">The key is decrypted in memory for this request only and never stored. Fill in this form again each time.</p>
+    </form>
+  {% elif grant.status.value == 'pending' %}
+    <p class="mt-4 text-sm text-slate-500">Waiting for the tenant to approve.</p>
+  {% elif grant.status.value != 'approved' %}
+    <p class="mt-4 text-sm text-slate-500">This grant is closed; its copies and key have been deleted.</p>
+  {% endif %}
+</div>
+
+{% if docs %}
+<div class="card mt-6">
+  <h2 class="text-lg font-semibold">Shared documents</h2>
+  <p class="mt-1 text-xs text-slate-500">A snapshot taken when the tenant approved. Each copy passed its integrity check before being shown. Don't save or forward these.</p>
+  {% if docs.profile %}
+    <h3 class="mt-4 font-semibold">Profile</h3>
+    <dl class="mt-2 divide-y divide-slate-100 text-sm">
+      {% for k, v in docs.profile %}<div class="flex justify-between gap-4 py-1"><dt class="text-slate-500">{{ k }}</dt><dd class="font-medium">{{ v }}</dd></div>{% endfor %}
+    </dl>
+  {% endif %}
+  {% for kind in ('ktp', 'agreement') if docs[kind] %}
+    {% set mime, b64 = docs[kind] %}
+    <h3 class="mt-6 font-semibold">{{ 'KTP' if kind == 'ktp' else 'Rental agreement' }}</h3>
+    {% if mime == 'application/pdf' %}
+      <object data="data:application/pdf;base64,{{ b64 }}" type="application/pdf" class="doc-frame"></object>
+    {% else %}
+      <img src="data:{{ mime }};base64,{{ b64 }}" alt="{{ kind }}" class="doc-image">
+    {% endif %}
+    <a class="mt-1 inline-block text-xs underline" download="{{ kind }}" href="data:{{ mime }};base64,{{ b64 }}">Download</a>
+  {% endfor %}
+  {% if missing %}<p class="mt-4 text-sm text-slate-500">Not uploaded by the tenant: {{ missing|join(', ') }}</p>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -28,12 +28,12 @@ from app.services.documents import DOC_KINDS, stream_document
 from app.services.upload import DOCUMENT_SPECS, validate_upload_stream
 from app.web import flash, redirect, render
 
+from app.crypto import asym
+
 try:
     from app.crypto import shares
-    from app.crypto import asym
 except ImportError:
     from app.crypto import shares_stub as shares
-    from app.crypto import asym_stub as asym
 
 get_current_tenant = require_role(Role.tenant)
 

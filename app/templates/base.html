@@ -15,6 +15,8 @@
       {% if user %}
         {% if user.role.value == 'admin' %}
           <a href="/admin/users" class="nav-link">Users</a>
+          <a href="/admin/access" class="nav-link">Access requests</a>
+          <a href="/admin/keypair" class="nav-link">Key pair</a>
           <a href="/admin/deletion-requests" class="nav-link">Deletion requests</a>
           <a href="/admin/audit" class="nav-link">Audit log</a>
         {% elif user.role.value == 'owner' %}
