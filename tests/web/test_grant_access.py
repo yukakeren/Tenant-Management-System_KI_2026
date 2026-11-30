@@ -17,7 +17,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 
 from app.crypto.keys import unwrap_dek
-from app.models import AccessGrant, AuditLog, GrantStatus, PublicKey, Role, User
+from app.models import AccessGrant, AuditLog, GrantStatus, PublicKey, Role, SigningCert, User
 from app.services import grants
 
 
@@ -260,4 +260,37 @@ def test_admin_unwrap_dek_still_forbidden(world, db_factory):
         # Admin is only allowed for video
         video_dek = unwrap_dek(tenant, admin, kind="video")
         assert len(video_dek) == 32
+
+
+def test_signing_cert_history_and_purge(db_factory, world):
+    with db_factory() as db:
+        tenant_a = db.get(User, world.tenant_a)
+        tenant_b = db.get(User, world.tenant_b)
+
+        old_cert = SigningCert(
+            user_id=tenant_a.id,
+            cert_pem="-----BEGIN CERTIFICATE-----\nOLD\n-----END CERTIFICATE-----",
+            serial="1a2b3c",
+            replaced_at=datetime.now(timezone.utc),
+        )
+        new_cert = SigningCert(
+            user_id=tenant_a.id,
+            cert_pem="-----BEGIN CERTIFICATE-----\nNEW\n-----END CERTIFICATE-----",
+            serial="4d5e6f",
+            replaced_at=None,
+        )
+        other_cert = SigningCert(
+            user_id=tenant_b.id,
+            cert_pem="-----BEGIN CERTIFICATE-----\nOTHER\n-----END CERTIFICATE-----",
+            serial="778899",
+        )
+        db.add_all([old_cert, new_cert, other_cert])
+        db.commit()
+
+        assert len(db.get(User, world.tenant_a).signing_certs) == 2
+
+        grants.purge_for_tenant(db, tenant_a)
+        assert len(db.scalars(select(SigningCert).where(SigningCert.user_id == tenant_a.id)).all()) == 0
+        assert len(db.scalars(select(SigningCert).where(SigningCert.user_id == tenant_b.id)).all()) == 1
+
 

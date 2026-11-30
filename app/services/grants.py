@@ -15,7 +15,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models import AccessGrant, GrantStatus, Role, User
+from app.models import AccessGrant, GrantStatus, Role, SigningCert, User
 from app.services import audit
 
 ALLOWED_KINDS = {"profile", "ktp", "agreement"}
@@ -191,11 +191,13 @@ def _try_destroy_shares(tenant_id: int, grant_id: int) -> None:
 
 
 def purge_for_tenant(db: Session, tenant: User) -> None:
-    """Purge all access grants and share files when a tenant account is deleted."""
+    """Purge all access grants, share files, and signing certs when a tenant account is deleted."""
     grants = list(db.scalars(select(AccessGrant).where(AccessGrant.tenant_id == tenant.id)))
     for g in grants:
         _try_destroy_shares(tenant.id, g.id)
         db.delete(g)
+    for cert in list(db.scalars(select(SigningCert).where(SigningCert.user_id == tenant.id))):
+        db.delete(cert)
     db.commit()
 
 

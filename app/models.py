@@ -72,6 +72,7 @@ class User(Base):
     kos_list: Mapped[list["Kos"]] = relationship(back_populates="owner")
     room: Mapped["Room | None"] = relationship(back_populates="tenant", foreign_keys="Room.tenant_id")
     public_key: Mapped["PublicKey | None"] = relationship(back_populates="user", uselist=False, cascade="all, delete-orphan")
+    signing_certs: Mapped[list["SigningCert"]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
 
 class Kos(Base):
@@ -186,4 +187,17 @@ class AccessGrant(Base):
 
     tenant: Mapped[User] = relationship(foreign_keys=[tenant_id])
     requester: Mapped[User] = relationship(foreign_keys=[requester_id])
+
+
+class SigningCert(Base):
+    __tablename__ = "signing_certs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    cert_pem: Mapped[str] = mapped_column(Text)
+    serial: Mapped[str] = mapped_column(String(64), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    replaced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    user: Mapped[User] = relationship(back_populates="signing_certs")
 
