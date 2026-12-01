@@ -1,0 +1,3 @@
+-r requirements.txt
+# Third-party verifier for PDF signatures in tests only (tests skip without it)
+pyHanko==0.38.2
