@@ -19,14 +19,18 @@
           <a href="/admin/keypair" class="nav-link">Key pair</a>
           <a href="/admin/deletion-requests" class="nav-link">Deletion requests</a>
           <a href="/admin/audit" class="nav-link">Audit log</a>
+          <a href="/verify" class="nav-link">Verify PDF</a>
         {% elif user.role.value == 'owner' %}
           <a href="/owner/kos" class="nav-link">Kos &amp; rooms</a>
           <a href="/owner/tenants" class="nav-link">Tenants</a>
           <a href="/owner/deletion-requests" class="nav-link">Deletion requests</a>
+          <a href="/verify" class="nav-link">Verify PDF</a>
         {% else %}
           <a href="/tenant" class="nav-link">Home</a>
           <a href="/tenant/profile" class="nav-link">Profile</a>
           <a href="/tenant/documents" class="nav-link">Documents</a>
+          <a href="/account/signing-key" class="nav-link">Signing key</a>
+          <a href="/verify" class="nav-link">Verify PDF</a>
           <a href="/tenant/access-requests" class="nav-link">
             Privasi data
             {% if request.state.pending_grants|default(0) > 0 %}

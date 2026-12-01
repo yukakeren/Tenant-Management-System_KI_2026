@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Verifikasi PDF · KosanKu{% endblock %}
+{% block content %}
+<div class="card max-w-xl">
+  <h1 class="text-xl font-semibold">Verifikasi tanda tangan PDF</h1>
+  <p class="mt-2 text-sm text-slate-700">
+    Unggah file PDF (maksimal 10 MB) untuk memeriksa keutuhan tanda tangan digital tertanam.
+    File hanya diperiksa di memori dan tidak disimpan oleh server.
+  </p>
+
+  {% if error %}
+    <div class="flash-err mt-4">{{ error }}</div>
+  {% endif %}
+
+  {% if result %}
+    <div class="mt-4 rounded-md border border-slate-200 bg-slate-50 p-4">
+      <div class="text-sm text-slate-600">Status verifikasi:</div>
+      <div class="mt-1 flex items-center gap-2">
+        {% if result.status == 'valid' %}
+          <span class="badge" style="background:#dcfce7;color:#166534;border-color:#bbf7d0">{{ result.label }}</span>
+        {% elif result.status == 'invalid' %}
+          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fecaca">{{ result.label }}</span>
+        {% elif result.status == 'unknown_signer' %}
+          <span class="badge" style="background:#fef3c7;color:#92400e;border-color:#fde68a">{{ result.label }}</span>
+        {% else %}
+          <span class="badge">{{ result.label }}</span>
+        {% endif %}
+      </div>
+      {% if result.status == 'valid' and result.signer_email %}
+        <p class="mt-2 text-xs text-slate-600">Penanda tangan: <strong>{{ result.signer_email }}</strong></p>
+      {% endif %}
+      {% if result.signed_at %}
+        <p class="mt-1 text-xs text-slate-500">Waktu tanda tangan: {{ result.signed_at.strftime('%Y-%m-%d %H:%M UTC') }}</p>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  <form method="post" action="/verify" enctype="multipart/form-data" class="mt-4 space-y-4">
+    <input type="hidden" name="csrf" value="{{ request.session.csrf }}">
+    <div>
+      <label class="label" for="pdf_file">File PDF</label>
+      <input class="input" id="pdf_file" name="file" type="file" accept=".pdf,application/pdf" required>
+    </div>
+    <div class="flex items-center gap-3">
+      <button class="btn" data-busy="Memverifikasi…">Verifikasi PDF</button>
+      <a href="/ca.crt" class="btn-light">Unduh sertifikat CA</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

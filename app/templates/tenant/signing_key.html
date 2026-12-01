@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Signing key · KosanKu{% endblock %}
+{% block content %}
+<div class="card">
+  <h1 class="text-xl font-semibold">Kunci tanda tangan digital (PDF)</h1>
+  <p class="mt-2 text-sm text-slate-700">
+    Kunci ini terpisah dari sistem berbagi data admin dan dipakai khusus untuk menandatangani
+    dokumen PDF Anda (<strong>perjanjian sewa</strong> dan <strong>KTP</strong> bila berbentuk PDF).
+    Sertifikat Anda diterbitkan oleh <strong>KosanKu Demo CA</strong>.
+  </p>
+
+  {% if cert %}
+    <div class="mt-4 text-sm">
+      <p>
+        Status sertifikat aktif: <span class="badge">Aktif</span>
+        <span class="text-slate-500">· dibuat {{ cert.created_at.strftime('%Y-%m-%d %H:%M') }} · serial {{ cert.serial[:16] }}…</span>
+      </p>
+      {% if history_count > 1 %}
+        <p class="mt-1 text-xs text-slate-500">Total sertifikat yang pernah diterbitkan: {{ history_count }} (riwayat disimpan agar tanda tangan lama tetap dikenali).</p>
+      {% endif %}
+      <details class="mt-2 text-xs">
+        <summary class="cursor-pointer text-slate-500">Lihat sertifikat X.509 (PEM)</summary>
+        <pre class="mt-2 overflow-x-auto rounded bg-slate-100 p-2">{{ cert.cert_pem }}</pre>
+      </details>
+    </div>
+  {% else %}
+    <p class="mt-4 text-sm text-slate-600">
+      Anda belum memiliki signing key. Buat terlebih dahulu sebelum menandatangani dokumen PDF.
+    </p>
+  {% endif %}
+
+  <form method="post" action="/account/signing-key" class="mt-4">
+    <input type="hidden" name="csrf" value="{{ request.session.csrf }}">
+    <button class="{{ 'btn-danger' if cert else 'btn' }}">
+      {{ 'Buat ulang signing key' if cert else 'Buat signing key' }}
+    </button>
+  </form>
+
+  <p class="mt-2 text-xs text-slate-500">
+    Private key (<code>.pem</code>) hanya diunduh <strong>sekali</strong> dan tidak pernah disimpan di server.
+    Simpan file tersebut di perangkat Anda untuk dipakai saat menandatangani dokumen.
+  </p>
+
+  <div class="mt-4 border-t border-slate-200 pt-4 text-xs text-slate-600">
+    Untuk verifikasi di Adobe Reader atau Okular, unduh sertifikat root CA di
+    <a href="/ca.crt" class="underline font-medium">/ca.crt</a>.
+  </div>
+</div>
+{% endblock %}

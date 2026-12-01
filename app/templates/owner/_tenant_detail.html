@@ -59,6 +59,21 @@
               {{ '%.1f'|format(it.plain_size / 1048576) }} MB · download
               {% for c in ciphers %}<a class="underline" href="{{ base }}{{ kind }}?cipher={{ c }}">{{ c|upper }}</a>{% endfor %}
             </p>
+            {% set sig = d.get('sig_statuses', {}).get(kind) %}
+            {% if sig %}
+              <p class="mt-2 text-center text-xs">
+                Tanda tangan:
+                {% if sig.status == 'valid' %}
+                  <span class="badge" style="background:#dcfce7;color:#166534;border-color:#bbf7d0">{{ sig.label }}</span>
+                {% elif sig.status == 'invalid' %}
+                  <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fecaca">{{ sig.label }}</span>
+                {% elif sig.status == 'unknown_signer' %}
+                  <span class="badge" style="background:#fef3c7;color:#92400e;border-color:#fde68a">{{ sig.label }}</span>
+                {% else %}
+                  <span class="badge">{{ sig.label }}</span>
+                {% endif %}
+              </p>
+            {% endif %}
           {% endif %}
         </div>
       {% endfor %}

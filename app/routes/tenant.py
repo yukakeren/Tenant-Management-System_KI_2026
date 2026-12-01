@@ -22,20 +22,15 @@ from app.models import (
     DeletionRequest, DeletionStatus, ItemKind, Role,
     SecretItem, User, AccessGrant, GrantStatus, PublicKey,
 )
-from app.services import audit
-from app.services import grants as grant_service
+from app.services import audit, grants as grant_service, signatures
 from app.services.documents import DOC_KINDS, stream_document
 from app.services.upload import DOCUMENT_SPECS, validate_upload_stream
 from app.web import flash, redirect, render
 
-from app.crypto import asym
-
-try:
-    from app.crypto import shares
-except ImportError:
-    from app.crypto import shares_stub as shares
+from app.crypto import asym, shares
 
 get_current_tenant = require_role(Role.tenant)
+MAX_SIGN_PEM = 16 * 1024
 
 def _inject_pending_count(
     request: Request,
@@ -220,14 +215,64 @@ async def update_profile(request: Request, user: User = Depends(get_current_tena
 
 
 def _documents_page(request: Request, db: Session, user: User, status_code: int = 200, error=None):
-    return render(request, "tenant/documents.html", status_code=status_code, items=_items(db, user),
-                  kinds=DOC_KINDS, specs=DOCUMENT_SPECS, ciphers=CIPHERS, error=error)
+    sig_statuses = {
+        k: signatures.inspect_item(db, user, k, user)
+        for k in signatures.SIGNABLE_KINDS
+    }
+    return render(
+        request,
+        "tenant/documents.html",
+        status_code=status_code,
+        items=_items(db, user),
+        kinds=DOC_KINDS,
+        specs=DOCUMENT_SPECS,
+        ciphers=CIPHERS,
+        sig_statuses=sig_statuses,
+        has_signing_cert=signatures.active_cert(db, user) is not None,
+        error=error,
+    )
 
 
 @router.get("/documents")
 def list_documents(request: Request, user: User = Depends(get_current_tenant),
                    db: Session = Depends(get_db)):
     return _documents_page(request, db, user)
+
+
+@router.post("/documents/{kind}/sign")
+async def sign_document(
+    request: Request,
+    kind: str,
+    private_key: UploadFile = File(...),
+    user: User = Depends(get_current_tenant),
+    db: Session = Depends(get_db),
+):
+    if kind not in signatures.SIGNABLE_KINDS:
+        raise HTTPException(404, "Unknown document type.")
+    try:
+        pem = await private_key.read(MAX_SIGN_PEM + 1)
+    finally:
+        await private_key.close()
+
+    if not pem or len(pem) > MAX_SIGN_PEM:
+        audit.log(db, user, "sign_document", "user", user.id, ok=False, detail=f"{kind}: invalid key")
+        flash(request, "err", "File private key (.pem) tidak valid.")
+        return redirect("/tenant/documents")
+
+    try:
+        await run_in_threadpool(signatures.sign_item, db, user, kind, pem)
+    except (ValueError, IntegrityError):
+        audit.log(db, user, "sign_document", "user", user.id, ok=False, detail=f"{kind}: rejected")
+        flash(
+            request,
+            "err",
+            "Dokumen tidak dapat ditandatangani. Pastikan file adalah PDF yang belum ditandatangani dan private key cocok dengan sertifikat aktif Anda.",
+        )
+        return redirect("/tenant/documents")
+
+    audit.log(db, user, "sign_document", "user", user.id, detail=kind)
+    flash(request, "ok", "Dokumen berhasil ditandatangani dan disimpan ulang terenkripsi.")
+    return redirect("/tenant/documents")
 
 
 @router.post("/documents/{kind}")

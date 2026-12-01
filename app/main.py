@@ -10,7 +10,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from .auth import routes as auth
 from .config import settings
 from .db import init_db
-from .routes import admin, owner, tenant
+from .routes import admin, owner, signatures, tenant
 from .web import redirect, render, templates
 
 BASE_DIR = Path(__file__).parent
@@ -74,7 +74,7 @@ def create_app() -> FastAPI:
     app.add_exception_handler(Exception, server_error)
     app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 
-    for module in (auth, admin, owner, tenant):
+    for module in (auth, admin, owner, tenant, signatures):
         app.include_router(module.router)
 
     return app

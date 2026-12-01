@@ -16,7 +16,7 @@ from app.crypto import vault
 from app.crypto.base import IntegrityError
 from app.db import get_db
 from app.models import DeletionRequest, ItemKind, Kos, Role, Room, SecretItem, User
-from app.services import audit, deletion
+from app.services import audit, deletion, signatures
 from app.services.access import (
     get_owned_deletion_request_or_404, get_owned_kos_or_404, get_owned_room_or_404,
     get_owned_tenant_or_404,
@@ -136,8 +136,14 @@ def _tenant_detail(db: Session, me: User, tenant: User) -> dict:
         raise HTTPException(404, "Tenant not found.") from None
     items = db.scalars(select(SecretItem).where(SecretItem.subject_id == tenant.id,
                                                 SecretItem.kind != ItemKind.profile)).all()
+    items_map = {it.kind.value: it for it in items}
+    sig_statuses = {
+        k: signatures.inspect_item(db, tenant, k, me)
+        for k in signatures.SIGNABLE_KINDS
+        if k in items_map and items_map[k].mime == "application/pdf"
+    }
     return {"profile": profile, "profile_error": profile_error,
-            "items": {it.kind.value: it for it in items}}
+            "items": items_map, "sig_statuses": sig_statuses}
 
 
 @router.get("/tenants")
