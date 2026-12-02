@@ -567,6 +567,11 @@ a {
   border: 1px solid #e2e8f0;
 }
 
+.badge-success { background-color: #dcfce7; color: #166534; border-color: #bbf7d0; }
+.badge-danger { background-color: #fee2e2; color: #991b1b; border-color: #fecaca; }
+.badge-warning { background-color: #fef3c7; color: #92400e; border-color: #fde68a; }
+.badge-alert { margin-left: 0.25rem; background-color: #dc2626; color: #fff; border-color: #dc2626; }
+
 .flash-ok {
   margin-bottom: 1rem;
   padding: 0.75rem 1rem;

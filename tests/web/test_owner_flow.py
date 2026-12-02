@@ -112,6 +112,8 @@ def test_tenant_list_expands_to_details_and_previews(clients, world):
         "gender": "male", "phone": "081234567890", "origin_address": "Jl. Asal 1", "occupation": "Student",
         "ec_name": "Siti", "ec_relation": "Mother", "ec_phone": "+6289876543210"})
     page = owner_a.get("/owner/tenants").text
+    assert "Open page" not in page
+    assert "?cipher=" not in page
     assert f'data-toggle="detail-{world.tenant_a}"' in page and f'id="detail-{world.tenant_a}"' in page
     assert "Budi Santoso" in page and "3201234567890001" in page and "Siti" in page
     assert f'<img src="/owner/tenants/{world.tenant_a}/documents/ktp?inline=true"' in page

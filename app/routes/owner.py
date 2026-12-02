@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.deps import require_role
 from app.auth.security import csrf_protect
-from app.config import CIPHERS, settings
+from app.config import settings
 from app.crypto import vault
 from app.crypto.base import IntegrityError
 from app.db import get_db
@@ -154,15 +154,14 @@ def list_tenants(request: Request, me: User = Depends(owner_only), db: Session =
     ).all()
     # shortcut: decrypts every tenant's profile (a few KB each) on each visit; page or lazy-load past ~100 tenants
     details = {t.id: _tenant_detail(db, me, t) for t, _, _ in rows}
-    return render(request, "owner/tenants.html", rows=rows, details=details, ciphers=CIPHERS)
+    return render(request, "owner/tenants.html", rows=rows, details=details)
 
 
 @router.get("/tenants/{tenant_id}")
 def show_tenant(request: Request, tenant_id: int, me: User = Depends(owner_only),
                 db: Session = Depends(get_db)):
     tenant = get_owned_tenant_or_404(db, me, tenant_id)
-    return render(request, "owner/tenant.html", t=tenant, d=_tenant_detail(db, me, tenant),
-                  ciphers=CIPHERS)
+    return render(request, "owner/tenant.html", t=tenant, d=_tenant_detail(db, me, tenant))
 
 
 @router.get("/tenants/{tenant_id}/documents/{kind}")

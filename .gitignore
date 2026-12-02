@@ -8,3 +8,6 @@ storage/
 bin/
 bench.csv
 .agent
+kosanku-sign-demo/tenant1-signing-key.pem
+kosanku-sign-demo/admin-access-private-key.pem
+kosanku-sign-demo/wrong-admin-private-key.pem

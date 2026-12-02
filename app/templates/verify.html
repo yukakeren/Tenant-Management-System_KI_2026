@@ -17,11 +17,11 @@
       <div class="text-sm text-slate-600">Status verifikasi:</div>
       <div class="mt-1 flex items-center gap-2">
         {% if result.status == 'valid' %}
-          <span class="badge" style="background:#dcfce7;color:#166534;border-color:#bbf7d0">{{ result.label }}</span>
+          <span class="badge badge-success">{{ result.label }}</span>
         {% elif result.status == 'invalid' %}
-          <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fecaca">{{ result.label }}</span>
+          <span class="badge badge-danger">{{ result.label }}</span>
         {% elif result.status == 'unknown_signer' %}
-          <span class="badge" style="background:#fef3c7;color:#92400e;border-color:#fde68a">{{ result.label }}</span>
+          <span class="badge badge-warning">{{ result.label }}</span>
         {% else %}
           <span class="badge">{{ result.label }}</span>
         {% endif %}

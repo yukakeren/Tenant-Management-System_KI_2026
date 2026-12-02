@@ -14,7 +14,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.auth.deps import require_role
 from app.auth.security import csrf_protect
-from app.config import CIPHERS, settings
+from app.config import settings
 from app.crypto import vault
 from app.crypto.base import IntegrityError
 from app.db import get_db
@@ -226,7 +226,6 @@ def _documents_page(request: Request, db: Session, user: User, status_code: int 
         items=_items(db, user),
         kinds=DOC_KINDS,
         specs=DOCUMENT_SPECS,
-        ciphers=CIPHERS,
         sig_statuses=sig_statuses,
         has_signing_cert=signatures.active_cert(db, user) is not None,
         error=error,

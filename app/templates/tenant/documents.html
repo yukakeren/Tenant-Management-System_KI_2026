@@ -22,11 +22,11 @@
               <div class="mt-2">
                 <span class="text-xs text-slate-500">Tanda tangan:</span>
                 {% if sig.status == 'valid' %}
-                  <span class="badge" style="background:#dcfce7;color:#166534;border-color:#bbf7d0">{{ sig.label }}</span>
+                  <span class="badge badge-success">{{ sig.label }}</span>
                 {% elif sig.status == 'invalid' %}
-                  <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fecaca">{{ sig.label }}</span>
+                  <span class="badge badge-danger">{{ sig.label }}</span>
                 {% elif sig.status == 'unknown_signer' %}
-                  <span class="badge" style="background:#fef3c7;color:#92400e;border-color:#fde68a">{{ sig.label }}</span>
+                  <span class="badge badge-warning">{{ sig.label }}</span>
                 {% else %}
                   <span class="badge">{{ sig.label }}</span>
                 {% endif %}
@@ -34,7 +34,6 @@
             {% endif %}
             <div class="mt-2 flex flex-wrap gap-2">
               <a class="btn" href="/tenant/documents/{{ k }}">Download</a>
-              {% for c in ciphers %}<a class="btn-light" href="/tenant/documents/{{ k }}?cipher={{ c }}">{{ c|upper }}</a>{% endfor %}
             </div>
             {% if sig and sig.status == 'unsigned' %}
               {% if has_signing_cert %}

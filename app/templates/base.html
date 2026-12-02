@@ -34,7 +34,7 @@
           <a href="/tenant/access-requests" class="nav-link">
             Privasi data
             {% if request.state.pending_grants|default(0) > 0 %}
-              <span class="badge" style="background:#dc2626;color:#fff;margin-left:4px">{{ request.state.pending_grants }}</span>
+              <span class="badge badge-alert">{{ request.state.pending_grants }}</span>
             {% endif %}
           </a>
         {% endif %}

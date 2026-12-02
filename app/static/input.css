@@ -15,4 +15,8 @@
   .flash-err  { @apply mb-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-800; }
   .nav-link   { @apply text-slate-600 hover:text-slate-900; }
   .badge      { @apply inline-flex rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700; }
+  .badge-success { @apply bg-green-100 text-green-800; }
+  .badge-danger  { @apply bg-red-100 text-red-800; }
+  .badge-warning { @apply bg-amber-100 text-amber-800; }
+  .badge-alert   { @apply ml-1 bg-red-600 text-white; }
 }

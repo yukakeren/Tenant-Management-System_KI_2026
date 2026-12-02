@@ -1,4 +1,4 @@
-{# One tenant's decrypted data and document previews. Needs: t (tenant), d (detail), ciphers. #}
+{# One tenant's decrypted data and document previews. Needs: t (tenant), d (detail). #}
 {% set p = d.profile %}
 {% set base = '/owner/tenants/' ~ t.id ~ '/documents/' %}
 {% set names = {'ktp': 'KTP', 'agreement': 'Rental agreement', 'video': 'Room video'} %}
@@ -56,19 +56,18 @@
               {% endif %}
             </div>
             <p class="mt-2 text-center text-xs text-slate-500">
-              {{ '%.1f'|format(it.plain_size / 1048576) }} MB · download
-              {% for c in ciphers %}<a class="underline" href="{{ base }}{{ kind }}?cipher={{ c }}">{{ c|upper }}</a>{% endfor %}
+              {{ '%.1f'|format(it.plain_size / 1048576) }} MB
             </p>
             {% set sig = d.get('sig_statuses', {}).get(kind) %}
             {% if sig %}
               <p class="mt-2 text-center text-xs">
                 Tanda tangan:
                 {% if sig.status == 'valid' %}
-                  <span class="badge" style="background:#dcfce7;color:#166534;border-color:#bbf7d0">{{ sig.label }}</span>
+                  <span class="badge badge-success">{{ sig.label }}</span>
                 {% elif sig.status == 'invalid' %}
-                  <span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fecaca">{{ sig.label }}</span>
+                  <span class="badge badge-danger">{{ sig.label }}</span>
                 {% elif sig.status == 'unknown_signer' %}
-                  <span class="badge" style="background:#fef3c7;color:#92400e;border-color:#fde68a">{{ sig.label }}</span>
+                  <span class="badge badge-warning">{{ sig.label }}</span>
                 {% else %}
                   <span class="badge">{{ sig.label }}</span>
                 {% endif %}

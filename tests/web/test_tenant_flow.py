@@ -42,7 +42,9 @@ def test_profile_validated_encrypted_and_read_back(tenant, db_factory):
 def test_upload_and_download_every_cipher(tenant, size):
     data = (b"\x89PNG\r\n\x1a\n" + bytes(range(256)) * (size // 256 + 1))[:max(size, 8)]
     assert upload(tenant, "ktp", "ktp.png", data, "image/png").status_code == 303
-    assert "Download" in tenant.get("/tenant/documents").text
+    page = tenant.get("/tenant/documents").text
+    assert "Download" in page
+    assert "?cipher=" not in page
     for cipher in ("aes", "des", "rc4"):
         assert tenant.get(f"/tenant/documents/ktp?cipher={cipher}").content == data
     assert tenant.get("/tenant/documents/ktp").content == data
