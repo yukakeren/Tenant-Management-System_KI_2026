@@ -1,7 +1,7 @@
-"""Embed a PAdES (B-B) digital signature in a PDF (Ata, Assignment 3).
-
+"""
 How it works:
-1. The original bytes are never changed. An *incremental update* is appended: a new signature
+1. The original bytes ar
+e never changed. An *incremental update* is appended: a new signature
    dictionary, an invisible signature widget, a rewritten catalog (to add /AcroForm) and first
    page (to add the widget to /Annots), and a new xref section that points back with /Prev.
 2. The signature dictionary reserves /Contents as a run of hex zeros. /ByteRange covers the
@@ -10,10 +10,8 @@ How it works:
    attributes are contentType, messageDigest and signingCertificateV2. The signed attributes
    are signed with RSA PKCS#1 v1.5. The DER is hex-encoded into the reserved hole.
 
-Library use follows the assignment rule: PyCryptodome does the hashing and the RSA signature.
-pypdf only reads and serializes PDF objects, and asn1crypto only encodes the CMS structure;
-neither does any cryptography here. Third-party readers (Adobe, Okular/poppler, pyHanko)
-verify the result; see tests/crypto/test_pdfsign.py.
+PyCryptodome does the hashing and the RSA signature. Pypdf only reads and serializes PDF objects, and asn1crypto only encodes the CMS structure;
+neither does any cryptography here.
 """
 from __future__ import annotations
 
@@ -38,11 +36,6 @@ _STARTXREF = re.compile(rb"startxref\s+(\d+)\s+%%EOF\s*$")
 
 
 def sign_pdf(pdf: bytes, private_pem: bytes, cert_pem: str, reason: str = "") -> bytes:
-    """Return the PDF with an embedded signature made with private_pem.
-
-    Raises ValueError if the PDF is unreadable, encrypted or already signed, or if the
-    private key does not belong to cert_pem.
-    """
     if not certs.cert_matches_key(cert_pem, private_pem):
         raise ValueError("the private key does not belong to this certificate")
     cert = _load_cert(cert_pem)
@@ -97,8 +90,6 @@ def _already_signed(reader: PdfReader) -> bool:
     return False
 
 
-# ---------------------------------------------------------------- building the update
-
 def _ref(reader: PdfReader, num: int, gen: int = 0) -> IndirectObject:
     return IndirectObject(num, gen, reader)
 
@@ -114,7 +105,6 @@ def _pdf_string(text: str) -> bytes:
 
 
 def _update_objects(reader: PdfReader, cert: x509.Certificate, reason: str) -> dict[tuple[int, int], bytes]:
-    """Return {(object number, generation): body} for every object in the update."""
     size = int(reader.trailer["/Size"])
     sig_num, widget_num = size, size + 1
     root_ref = reader.trailer.raw_get("/Root")
